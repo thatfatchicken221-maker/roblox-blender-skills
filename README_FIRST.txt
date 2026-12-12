@@ -1,23 +1,40 @@
-ROBLOX + BLENDER SKILL PACK
+ROBLOX + BLENDER SKILL PACK — V3
 
-These are original Agent Skills-format Markdown files intended for AI workflows such as Claude and compatible skill systems.
+V3 adds reusable Blender Python utilities and focused technical references to the five existing Agent Skills.
 
-CONTENTS
-1. reference-first-modeling/SKILL.md
-   Researches real-world references and proportions before modelling.
-2. hard-surface-props/SKILL.md
-   Builds clean, detailed hard-surface props in Blender.
-3. pbr-uv-texturing/SKILL.md
-   Creates believable PBR materials, UVs and texture sets.
-4. roblox-export-optimization/SKILL.md
-   Prepares, exports and validates Blender assets for Roblox Studio.
-5. rigging-animation/SKILL.md
-   Builds rigs and animations suitable for Roblox.
+SKILLS
+1. reference-first-modeling/
+   Reference analysis, proportion planning, and review cameras.
+2. hard-surface-props/
+   Topology, bevel setup, hard-surface mesh diagnostics.
+3. pbr-uv-texturing/
+   Starter PBR materials, UV auditing, Roblox texture-map workflow.
+4. roblox-export-optimization/
+   Read-only preflight report, selected-object FBX export, Studio import acceptance.
+5. rigging-animation/
+   Mechanical pivot creation, rig/weight audit, animation workflow.
 
-USING WITH ROPILOT
-Open Ropilot's Settings and look for the Your Skills area. If it offers a custom-skill editor or file import, add each SKILL.md as a separate skill. If it only provides a text editor, open a SKILL.md and paste its contents into a new skill entry. Keep each skill's name and description at the top.
+V3 STRUCTURE
+Each skill folder contains:
+- SKILL.md — concise entry workflow and resource index.
+- scripts/ — Blender Python utilities. These are intended to be run from Blender's Text Editor or an appropriate Blender Python context.
+- references/ — focused technical guidance loaded when relevant.
+- assets/ — reusable templates, where included.
 
-The pack is written in the common Agent Skills format (YAML frontmatter + Markdown instructions). RoPilot's public help page does not document a universal ZIP-import workflow. If your version does not expose custom-skill creation/import, these files can still be used as project instructions by attaching or pasting the relevant skill into the chat.
+INSTALLATION
+Import each of the five skill folders into a skill system that supports Agent Skills directory structure. If the importer accepts only a single SKILL.md text field, the linked scripts and references may not be available; use a directory/ZIP import that preserves the complete folder structure instead.
 
-WORKFLOW NOTE
-These instructions guide the AI; they do not install Blender, add plugins, create assets by themselves, or guarantee that every external tool is connected. Let Ropilot use its available Blender integration and verify every exported asset in Roblox Studio.
+BLENDER SCRIPTS
+The scripts use Blender's bundled Python API and standard library; no third-party Python package installation is intended. Open a script in Blender's Text Editor, review its configuration constants, then Run Script. Audit scripts are read-only. The pivot and export scripts intentionally change the Blender scene or write an export file; read their header comments before running.
+
+ROBLOX VALIDATION
+Scripts prepare and inspect the Blender-side asset. They do not replace Roblox Studio import validation. Always inspect the actual Studio result for scale, orientation, material maps, hierarchy, collision, and animation playback.
+
+OFFICIAL DOCUMENTATION
+Blender workflow: https://create.roblox.com/docs/art/blender
+Importer: https://create.roblox.com/docs/studio/importer
+Export requirements: https://create.roblox.com/docs/art/modeling/export-requirements
+Texture specifications: https://create.roblox.com/docs/art/modeling/texture-specifications
+PBR / SurfaceAppearance: https://create.roblox.com/docs/art/modeling/surface-appearance
+
+V3 is an authored workflow pack, not an official Roblox or Anthropic product. The scripts should be tested against your installed Blender version and representative assets before production use.
