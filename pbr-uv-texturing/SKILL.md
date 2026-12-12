@@ -1,119 +1,58 @@
 ---
-name: roblox-pbr-uv-texturing
-description: Physically based material setup, UV layout, texture baking, and Roblox SurfaceAppearance map preparation for Blender assets.
+name: pbr-uv-texturing
+description: Create Blender PBR materials, UV layouts, and texture-bake outputs for Roblox SurfaceAppearance. Use when an asset needs realistic porcelain, metal, rubber, painted surfaces, normal detail, or authored texture maps.
 ---
 
-# PBR Materials, UVs & Texturing for Roblox — V2
+# PBR, UVs & Texturing
 
-## Roblox PBR map set
-Roblox SurfaceAppearance supports five PBR texture map types:
-- ColorMap: RGB albedo/colour.
-- NormalMap: RGB OpenGL tangent-space normal map.
-- RoughnessMap: grayscale roughness.
-- MetalnessMap: grayscale metalness.
-- EmissiveMask: grayscale emissive mask.
+## Material workflow
 
-Each map changes surface appearance, not mesh geometry. The normal map does not add thickness or collision.
+1. Define the real material category before choosing numeric values.
+2. Build a clean Principled BSDF preview material.
+3. Separate colour from lighting: albedo should not contain baked highlights or shadows unless the chosen art style deliberately requires them.
+4. Tune roughness and metalness according to the material, then inspect under more than one lighting direction.
+5. Use geometry for silhouette and large profile changes; use normal/roughness maps for fine-scale surface detail.
+6. Keep material naming and map filenames predictable.
 
-## Material definition sheet
-For each material region record:
-- Physical material category.
-- Base colour.
-- Roughness range.
-- Metalness value.
-- Surface-scale detail.
-- Whether each feature belongs in geometry, normal, colour, roughness, or metalness.
+The script `scripts/create_starter_materials.py` creates editable preview materials for glazed ceramic, brushed metal, and rubber. Treat them as starting points, not final measured material values.
 
-Typical starting behaviour:
-- Glazed ceramic: non-metal, smooth-to-semi-smooth, broad clean reflections.
-- Brushed stainless steel: metallic, directional micro-scratches, moderate roughness.
-- Rubber: non-metal, high roughness.
-- Clear glass: use a Roblox-supported transparency workflow appropriate to the asset; Blender transmission shaders do not directly guarantee an identical Studio result.
-- Painted metal: metallic behaviour depends on the Roblox metalness workflow and how the coating is represented; avoid assigning metalness based only on the substrate.
+## UV workflow
 
-Tune values against the reference and inspect them under more than one lighting environment.
+1. Finalise major geometry and apply the intended modifier state before final UV work.
+2. Put seams on hidden areas, sharp corners, or natural construction boundaries.
+3. Unwrap and inspect stretch, distortion, island scale, and texel density.
+4. Pack islands into the 0–1 UV square with padding for filtering and mipmaps.
+5. Check curved glossy areas for visible seam lines.
+6. Use one UV set per Roblox mesh component. Roblox Studio does not support multiple UV sets for SurfaceAppearance assets.
+7. Run `scripts/audit_uvs.py` to report missing UV maps, multiple UV sets, and UV coordinates outside 0–1.
 
-## Blender shader setup
-Use Principled BSDF as the base material system. Set Base Color, Roughness, and Metallic according to the material definition. Keep procedural nodes and advanced Blender-only effects out of the final transfer assumptions.
+## Roblox SurfaceAppearance maps
 
-A material preview scene should include:
-- Neutral key light.
-- Broad fill light.
-- Rim light to inspect contours.
-- Neutral background.
-- A turntable or several fixed camera angles.
+Roblox currently documents five PBR map types: colour/albedo, tangent-space normal, roughness, metalness, and emissive mask. Roblox expects OpenGL tangent-space normal maps. Keep all maps aligned to the same dimensions.
 
-Compare material identity before adding dramatic colour grading.
-
-## UV layout workflow
-1. Finalise the main geometry and decide seam locations.
-2. Place seams on hidden surfaces, sharp corners, underside regions, or natural construction boundaries.
-3. Unwrap each mesh.
-4. Inspect UV stretch and distortion.
-5. Maintain consistent texel density across surfaces of similar importance.
-6. Pack islands inside the 0–1 UV square.
-7. Leave padding between islands to prevent mipmap and filtering bleed.
-8. Check curved glossy areas for visible seam lines.
-9. Use one UV set per Roblox mesh component; Studio does not support multiple UV sets for SurfaceAppearance assets.
-10. UV overlaps are allowed when the mirrored surfaces can share the same texture information without visible mismatch.
+The Creator Hub texture specification lists a 1024×1024 maximum for SurfaceAppearance texture-map spaces. General uploaded texture images have separate limits and recommendations; do not confuse those limits. Choose the smallest resolution that preserves detail at the expected on-screen size.
 
 ## Baking workflow
-- Use high-to-low baking for fine surface detail when a normal map is more efficient than extra geometry.
-- Confirm the low-poly mesh has correct smoothing and UVs before baking.
-- Configure the bake cage and ray distance to prevent projection errors.
+
+- Use high-to-low baking when fine detail is cheaper in a normal map than in geometry.
+- Verify low-poly smoothing and UVs before baking.
+- Set the bake cage/ray distance to avoid projection errors.
 - Bake tangent-space normals in OpenGL convention for Roblox.
-- Set normal, roughness, and metalness images to Non-Color data in Blender.
-- Set albedo to the correct colour-data space.
-- Keep lighting, ambient occlusion, and cast shadows out of the albedo unless the selected art style explicitly requires baked lighting.
-- Inspect each map alone and on the final model.
+- Set normal, roughness, and metalness image data to Non-Color in Blender.
+- Inspect each map independently and then on the final asset.
+- Keep baked lighting and ambient occlusion out of albedo unless intentionally using a stylised, fixed-light workflow.
 
-## Texture size and file preparation
-Roblox SurfaceAppearance texture maps support up to 1024×1024 pixels. General texture guidance uses approximate starting points such as 256 for small props, 512 for medium props, and 1024 for large hero assets. Choose resolution based on visible screen area and detail frequency.
+## Further resources
 
-Use consistent dimensions and names:
-- Asset_Color.png
-- Asset_Normal.png
-- Asset_Roughness.png
-- Asset_Metalness.png
-- Asset_Emissive.png
+- `references/roblox-pbr-pipeline.md` — map conventions, colour/data handling, UV rules, resolution planning, and Studio verification.
+- `scripts/create_starter_materials.py` — editable preview materials.
+- `scripts/audit_uvs.py` — read-only UV checks.
 
-Use RGB for colour and normal maps. Use grayscale for roughness, metalness, and emissive mask data. Keep map dimensions aligned.
+## Completion checklist
 
-## Python: material helper
-~~~python
-import bpy
-
-def make_pbr_material(name, color, roughness, metallic=0.0):
-    mat = bpy.data.materials.get(name)
-    if mat is None:
-        mat = bpy.data.materials.new(name)
-
-    mat.use_nodes = True
-    principled = next(
-        (node for node in mat.node_tree.nodes
-         if node.type == "BSDF_PRINCIPLED"),
-        None
-    )
-    if principled is None:
-        raise RuntimeError("Principled BSDF was not found")
-
-    principled.inputs["Base Color"].default_value = (*color, 1.0)
-    principled.inputs["Roughness"].default_value = max(0.0, min(1.0, roughness))
-    principled.inputs["Metallic"].default_value = max(0.0, min(1.0, metallic))
-    return mat
-~~~
-
-## Studio validation
-After import, inspect each SurfaceAppearance assignment:
-- Colour brightness and tint.
-- Normal direction and seam visibility.
-- Roughness response under multiple light angles.
-- Metalness response on genuinely metallic areas.
-- Texture resolution, UV padding, and filtering.
-- Appearance at gameplay distance and more than one graphics quality level.
-
-Blender and Studio can display PBR materials differently. Use Blender for material authoring and Studio as the final Roblox appearance check.
-
-## Official references
-- PBR textures: https://create.roblox.com/docs/art/modeling/surface-appearance
-- Texture specifications: https://create.roblox.com/docs/art/modeling/texture-specifications
+- Material response is plausible under more than one light setup.
+- Colour map contains surface colour rather than baked lighting.
+- Normal map uses OpenGL tangent-space convention.
+- UV islands fit the required 0–1 region with sufficient padding.
+- SurfaceAppearance maps share matching dimensions.
+- The imported Studio result has been inspected; Blender preview alone is not final validation.
