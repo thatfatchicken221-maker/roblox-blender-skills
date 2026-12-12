@@ -87,7 +87,7 @@ Blender and Roblox interfaces can change. Verify the actual exporter fields agai
 Use Studio's 3D Importer preview. Check dimensions, orientation, placement, hierarchy, materials, warnings, pivots, and collision. Then test the asset in a real place, including Play mode for collision or moving parts. An FBX file being written successfully is not an import test.
 
 Follow the consolidated Studio validation and troubleshooting guide:
-`references/studio-import-qa.md`.
+`references/studio-import-troubleshooting-and-acceptance.md`.
 
 ### 9. Record a useful handoff
 
