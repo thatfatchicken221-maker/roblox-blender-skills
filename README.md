@@ -2,9 +2,9 @@
 
 **Official pack name: Roblox Blender Production Suite V4.0 (RBPS V4.0).**  
 **Exactly five skills. Markdown-only edition for RoPilot.**  
-**25 skill-local reference documents: five references per skill.**
+**24 skill-local reference documents: five references in four skills and four in roblox-export-optimization.**
 
-V4.0 expands the supporting production library while preserving the five original skills and their embedded Blender Python utilities. Each skill contains one `SKILL.md` plus five focused Markdown references in its own `references/` folder. Python examples remain inside Markdown code blocks so Markdown-only importers do not discard them as separate script files.
+V4.0 expands the supporting production library while preserving the five original skills and their embedded Blender Python utilities. Each skill contains one `SKILL.md` plus focused Markdown references in its own `references/` folder. The four standard skills have five references each; `roblox-export-optimization` has four consolidated references. Python examples remain inside Markdown code blocks so Markdown-only importers do not discard them as separate script files.
 
 ## The five skills
 
@@ -18,7 +18,7 @@ V4.0 expands the supporting production library while preserving the five origina
 
 ## RoPilot import
 
-Import the five skill folders from this repository. Expected structure: five `SKILL.md` files and five nested Markdown references per skill. If the importer displays reference counts, verify that each skill shows five.
+Import the five skill folders from this repository. Expected structure: five `SKILL.md` files; four skills have five nested references each, while `roblox-export-optimization` has four. Verify the export skill shows four references in the importer.
 
 Some importers may expose the main `SKILL.md` but not automatically load every nested reference into every task. The skill instructions list the supporting files; have the agent open the relevant guides when needed. Do not assume a reference was read merely because it exists.
 
