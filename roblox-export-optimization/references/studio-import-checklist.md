@@ -1,30 +1,59 @@
 # Roblox Studio import checklist
 
-## Before export
-- Save the editable .blend source.
-- Select only intended export objects.
-- Confirm dimensions, transforms, object names, pivots, normals, UVs, and material assignments.
-- Check triangle count per individual mesh and the current category-specific Creator Hub requirements.
-- Decide whether collision needs a simplified proxy.
+Use this checklist after the Blender-side export. Complete it for the actual file you intend to use.
 
-## Documented Blender FBX preset
-For the documented Blender workflow, use FBX Unit Scale, Forward Z, Up Y, and selected objects only. For static props, disable animation baking. Use Path Mode Copy and Embed Textures where suitable. Settings may vary with Blender exporter versions; inspect the actual exporter UI.
+## A. Pre-export readiness
 
-## Studio import
-Use the Importer preview. For the documented Blender workflow, check World Forward Front, World Up Top, and Scale Unit Stud as applicable. Review warnings before committing.
+- [ ] Save a versioned editable `.blend` source.
+- [ ] Confirm the asset category: static mesh, multi-part model, moving assembly, rigged asset, or avatar/accessory category.
+- [ ] Select only intended export objects.
+- [ ] Exclude cameras, lights, reference boards, staging meshes, unused duplicates, and hidden helpers.
+- [ ] Check evaluated triangle count per individual mesh against the current category rules.
+- [ ] Check watertightness, exposed holes/backfaces, non-zero volume, and normals.
+- [ ] Confirm UV maps, material assignments, image paths, and texture packaging.
+- [ ] Confirm object names, hierarchy, dimensions, origins, and pivots.
+- [ ] Decide whether a simplified collision proxy is needed.
+- [ ] Confirm the project uses one documented scale pipeline.
 
-## Acceptance checks
-- Correct dimensions relative to a known-size proxy.
-- Correct orientation and placement.
-- Expected object hierarchy and names.
-- Textures load and PBR response is plausible.
-- Pivots/moving components behave as expected.
-- Collision works in Play mode.
-- Animation clips play on the intended rig, if applicable.
+## B. Ordinary static FBX baseline
 
-## Troubleshooting
-Scale wrong: check scene scale, FBX scaling option, and Studio Scale Unit as one consistent pipeline.
-Orientation wrong: re-check Blender and Studio axis settings together.
-Textures missing: check UVs, map names, image paths, and embedding/packaging.
-Unexpected hierarchy: inspect format-specific importer behaviour.
-Collision poor: simplify or separate collision geometry and retest in Studio.
+- [ ] Include: Limit to Selected Objects.
+- [ ] Transform: Apply Scalings = FBX Unit Scale.
+- [ ] Transform: Forward = Z Forward.
+- [ ] Transform: Up = Y Up.
+- [ ] Path Mode = Copy and Embed Textures enabled when appropriate.
+- [ ] Add Leaf Bones disabled.
+- [ ] Bake Animation disabled.
+- [ ] Export to a versioned output path.
+
+These are baseline settings for ordinary static assets. Use the target category's specific workflow for rigs, avatar bodies, and accessories.
+
+## C. Studio 3D Importer preview
+
+- [ ] Review importer warnings before committing the import.
+- [ ] World Forward = Front.
+- [ ] World Up = Top.
+- [ ] Scale Unit = Stud.
+- [ ] Enable Insert Using Scene Position when the asset should retain its Blender scene placement.
+- [ ] Confirm the intended import grouping/model behaviour.
+- [ ] Confirm the asset imports as the expected number of objects.
+
+## D. Studio acceptance
+
+- [ ] Dimensions match a known-size reference.
+- [ ] Orientation and placement are correct.
+- [ ] Hierarchy and names are understandable.
+- [ ] Materials and textures appear as intended.
+- [ ] No unexplained missing-map or import warnings remain.
+- [ ] Pivots and moving components behave as expected.
+- [ ] Collision behaves correctly in Play mode.
+- [ ] Animation plays on the intended rig, if applicable.
+- [ ] The asset has been checked in its actual gameplay context.
+
+A successful import dialog is not enough. Test player interaction and moving assemblies in Play mode where relevant.
+
+## E. Release record
+
+Record asset/version, Blender version, Studio test date, export settings, triangle counts, dimensions, texture status, collision approach, warning resolution, and known limitations. Keep the editable `.blend` source with the exported deliverable.
+
+For symptom-by-symptom diagnosis and pass/fail criteria, use `studio-import-qa.md`.
