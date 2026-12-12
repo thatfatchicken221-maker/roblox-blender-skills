@@ -3,7 +3,7 @@ name: reference-first-modeling
 description: Analyse user references, derive proportions, block out accurate forms, compare camera views, and build reference-matched Roblox assets in Blender. Use for any model based on screenshots, photos, drawings, or product references.
 ---
 
-# Reference-First Modelling — V3.1
+# Reference-First Modelling — V4.0
 
 This skill is a self-contained Markdown workflow. Its Python utility is included below as a fenced code block so Markdown-only skill importers retain it.
 
@@ -116,6 +116,14 @@ main()
 - The final .blend and preview renders are saved.
 - Assumptions are written down instead of silently guessed.
 
-## Related Markdown reference
+## V4.0 supporting reference library
 
-See references/reference-analysis-workflow.md for the proportion worksheet, evidence grading, and iteration review checklist.
+Read the relevant guides below when the task reaches that stage. These are detailed working references, not a requirement to load every document for every asset.
+
+- `reference-analysis-workflow.md`
+- `multi-view-reference-and-perspective-correction.md`
+- `measurement-scale-and-proportion-workbook.md`
+- `blockout-and-iteration-gates.md`
+- `blender-scene-organization-and-review.md`
+
+**Production rule:** Do not claim an asset has passed a Blender audit, Roblox import, Studio playback, or performance test unless that check was actually run and its result was inspected.

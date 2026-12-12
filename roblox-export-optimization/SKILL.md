@@ -3,7 +3,7 @@ name: roblox-export-optimization
 description: Audit and export Blender assets for Roblox Studio, including mesh statistics, UVs, scene scale, FBX options, collision planning, and import acceptance. Use when preparing a prop, environment mesh, or supported rig for Studio.
 ---
 
-# Roblox Export & Optimisation — V3.1
+# Roblox Export & Optimisation — V4.0
 
 The Blender utilities are embedded in this Markdown skill so the Markdown-only importer retains them.
 

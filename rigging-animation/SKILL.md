@@ -3,7 +3,7 @@ name: rigging-animation
 description: Set up Blender mechanical pivots, inspect rigs and weights, and plan animation clips for Roblox Studio. Use for moving props, creatures, block characters, and assets intended for a defined Roblox rig.
 ---
 
-# Rigging & Animation — V3.1
+# Rigging & Animation — V4.0
 
 The code tools are embedded as Markdown so Markdown-only importers retain them. Mechanical pivots, generic skinned rigs, and standard Roblox character rigs are different pipelines; select the correct target before building.
 
@@ -140,6 +140,14 @@ A Blender camera animation is not automatically a Roblox runtime cutscene. Runti
 - Export contains only the intended rig, mesh, and actions.
 - Studio import and playback have been tested on the target rig.
 
-## Related Markdown reference
+## V4.0 supporting reference library
 
-See references/rigging-and-animation-workflow.md for rig selection, weight review, export planning, and Studio acceptance.
+Read the relevant guides below when the task reaches that stage. These are detailed working references, not a requirement to load every document for every asset.
+
+- `rigging-and-animation-workflow.md`
+- `target-rig-selection-and-hierarchy.md`
+- `weight-painting-and-deformation-review.md`
+- `mechanical-pivots-and-rigid-assembly.md`
+- `animation-clip-design-and-export-validation.md`
+
+**Production rule:** Do not claim an asset has passed a Blender audit, Roblox import, Studio playback, or performance test unless that check was actually run and its result was inspected.

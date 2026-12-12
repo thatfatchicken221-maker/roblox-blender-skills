@@ -3,7 +3,7 @@ name: hard-surface-props
 description: Build production-ready Blender hard-surface props with clean topology, controlled bevels, Booleans, thickness, normals, subassemblies, and mesh diagnostics. Use for appliances, furniture, fixtures, doors, machinery, vehicles, and tools made for Roblox.
 ---
 
-# Hard-Surface Props — V3.1
+# Hard-Surface Props — V4.0
 
 This skill contains its reusable Blender utilities as Python code blocks, so Markdown-only importers keep the full instructions and tools.
 
@@ -150,6 +150,14 @@ For ordinary general-purpose MeshParts, use the current Creator Hub geometry spe
 - Moving parts have independent pivots and adequate clearance.
 - Render and collision geometry are designed for their separate purposes.
 
-## Related Markdown reference
+## V4.0 supporting reference library
 
-See references/topology-and-bevel-standards.md for topology selection, bevel diagnosis, and audit interpretation.
+Read the relevant guides below when the task reaches that stage. These are detailed working references, not a requirement to load every document for every asset.
+
+- `topology-and-bevel-standards.md`
+- `boolean-hard-surface-and-cutter-design.md`
+- `bevel-normal-and-shading-diagnostics.md`
+- `production-topology-and-mesh-cleanup.md`
+- `pivots-clearance-and-assembly-planning.md`
+
+**Production rule:** Do not claim an asset has passed a Blender audit, Roblox import, Studio playback, or performance test unless that check was actually run and its result was inspected.

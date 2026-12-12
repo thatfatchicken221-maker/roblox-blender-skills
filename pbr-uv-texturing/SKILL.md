@@ -3,7 +3,7 @@ name: pbr-uv-texturing
 description: Create physically based Blender materials, UV layouts, and texture-bake workflows for Roblox SurfaceAppearance. Use for ceramic, metal, rubber, painted surfaces, normal detail, and game-ready texture maps.
 ---
 
-# PBR, UVs & Texturing — V3.1
+# PBR, UVs & Texturing — V4.0
 
 This Markdown-only skill includes the reusable Python snippets directly. The scripts create editable materials and run read-only UV checks; they do not upload maps to Roblox.
 
@@ -150,6 +150,14 @@ Roblox documents these map types: colour/albedo, tangent-space normal, roughness
 - Data maps are not accidentally colour-managed as albedo.
 - Studio import has been checked; Blender preview alone is not final validation.
 
-## Related Markdown reference
+## V4.0 supporting reference library
 
-See references/roblox-pbr-pipeline.md for map conventions, UV rules, and Studio validation.
+Read the relevant guides below when the task reaches that stage. These are detailed working references, not a requirement to load every document for every asset.
+
+- `roblox-pbr-pipeline.md`
+- `uv-layout-texel-density-and-seam-planning.md`
+- `bake-workflow-and-artifact-diagnosis.md`
+- `pbr-material-authoring-and-map-conventions.md`
+- `texture-budget-and-studio-validation.md`
+
+**Production rule:** Do not claim an asset has passed a Blender audit, Roblox import, Studio playback, or performance test unless that check was actually run and its result was inspected.

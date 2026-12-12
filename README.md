@@ -1,40 +1,44 @@
-# Roblox Blender Production Suite V3.1
+# Roblox Blender Production Suite V4.0
 
-**Official pack name: Roblox Blender Production Suite V3.1 (RBPS V3.1).**  
-**Exactly five skills. Markdown-only edition for RoPilot.**
+**Official pack name: Roblox Blender Production Suite V4.0 (RBPS V4.0).**  
+**Exactly five skills. Markdown-only edition for RoPilot.**  
+**25 skill-local reference documents: five references per skill.**
 
-V3.1 fixes the Markdown-only importer limitation. Each skill's workflow and reusable Blender Python utilities are embedded directly inside its SKILL.md as fenced Markdown code blocks. The importer no longer needs to load separate Python files.
+V4.0 expands the supporting production library while preserving the five original skills and their embedded Blender Python utilities. Each skill contains one `SKILL.md` plus five focused Markdown references in its own `references/` folder. Python examples remain inside Markdown code blocks so Markdown-only importers do not discard them as separate script files.
 
 ## The five skills
 
-1. **reference-first-modeling** — reference analysis, proportion planning, blockout, review cameras.
-2. **hard-surface-props** — hard-surface construction, bevel workflow, mesh diagnostics.
-3. **pbr-uv-texturing** — PBR materials, UV checks, texture-map preparation.
-4. **roblox-export-optimization** — preflight, FBX export, Studio import validation.
-5. **rigging-animation** — mechanical pivots, rig diagnostics, animation planning.
+| Skill | Responsibility |
+|---|---|
+| `reference-first-modeling` | Interpret supplied references, establish scale, block out proportions, compare views, and organize review scenes. |
+| `hard-surface-props` | Construct props with Booleans, controlled bevels, deliberate topology, shading diagnostics, and moving assemblies. |
+| `pbr-uv-texturing` | Author PBR materials, UV layouts, bake maps, texture budgets, and Studio-validated materials. |
+| `roblox-export-optimization` | Prepare scale/origins, FBX export, collision, geometry budgets, and Studio import acceptance. |
+| `rigging-animation` | Select target rigs, build mechanical pivots, review weights, design clips, and validate animation export. |
 
 ## RoPilot import
 
-Import the five skill folders from this repository. The importer should detect five SKILL.md files. The Python utilities are fenced code blocks inside those Markdown files, so the importer will not discard them as non-Markdown files.
+Import the five skill folders from this repository. Expected structure: five `SKILL.md` files and five nested Markdown references per skill. If the importer displays reference counts, verify that each skill shows five.
 
-The additional references directory contains optional Markdown guides. If RoPilot imports only each main SKILL.md, the five core workflows and code examples are still self-contained.
+Some importers may expose the main `SKILL.md` but not automatically load every nested reference into every task. The skill instructions list the supporting files; have the agent open the relevant guides when needed. Do not assume a reference was read merely because it exists.
 
-## Running the embedded Blender code
+## Embedded Blender Python
 
-The code blocks are Python source written inside Markdown; they do not execute merely by being imported. Ask Claude to create a Python script from the relevant code block, or paste it into Blender's Text Editor and run it. Blender must be installed and the code must execute in Blender's Python environment. A skill does not itself grant Blender control or prove that a script has run.
+Code blocks are Python source written inside Markdown; they do not execute merely by importing a skill. Ask the agent to create a Python script from the relevant block, or paste it into Blender's Text Editor and run it. Blender must be installed and code must execute in Blender's Python environment. A skill does not itself grant Blender control or prove that a script has run.
 
-Read the notes before running. Audit scripts are read-only. Other utilities can add cameras, modifiers, materials, or pivots, or write an FBX file. Save a backup copy of the .blend project before running scene-changing utilities.
+Read script notes before running. Audit scripts are intended to be read-only. Other utilities can add cameras, modifiers, materials, or pivots, or write an FBX file. Save a backup of the .blend project before running scene-changing utilities.
 
 ## Roblox validation
 
-Blender-side tools do not replace Studio import testing. Inspect the actual result for scale, orientation, materials, hierarchy, pivots, collision, and animation. Check current category-specific Creator Hub specifications before publishing.
+The pack provides workflows and checklists, not an official validator. Blender-side checks do not replace Roblox Studio import and Play-mode testing. Inspect scale, orientation, hierarchy, materials, pivots, collision, and animation in Studio. Use current category-specific Creator Hub specifications before publishing; avatar items and character bodies can have stricter requirements than ordinary game props.
 
 ## Official technical references
 
 - [Roblox Blender workflow](https://create.roblox.com/docs/art/blender)
+- [Roblox general mesh specifications](https://create.roblox.com/docs/art/modeling/specifications)
 - [Roblox export requirements](https://create.roblox.com/docs/art/modeling/export-requirements)
 - [Roblox texture specifications](https://create.roblox.com/docs/art/modeling/texture-specifications)
 - [Roblox SurfaceAppearance](https://create.roblox.com/docs/art/modeling/surface-appearance)
 - [Blender FBX exporter API](https://docs.blender.org/api/current/bpy.ops.export_scene.html)
 
-This pack is independently authored, not an official Roblox, Blender, or Anthropic product. Its code has not been run against every Blender version; test on a duplicate project before production use.
+This independently authored pack is not an official Roblox, Blender, or Anthropic product. Its scripts have not been executed against every Blender version. Test on a duplicate project and verify the result in Studio before production use.
