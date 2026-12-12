@@ -1,95 +1,51 @@
 ---
-name: roblox-reference-first-modeling
-description: Reference analysis, proportion planning, blockout, production modelling, and visual comparison for Roblox assets created in Blender.
+name: reference-first-modeling
+description: Analyse visual references, derive proportions, plan asset construction, and produce consistent Blender review views. Use when creating or revising a Roblox prop, environment asset, or character from images, screenshots, or product references.
 ---
 
-# Reference-First Roblox Modelling — V2
+# Reference-First Modelling
 
-## Purpose
-A production workflow for translating supplied images and design references into accurate, readable Roblox assets.
+Use this skill when an asset needs to match a supplied image or a specific real-world design. Treat the reference as the design source, not loose inspiration.
 
-## Reference analysis
-1. Gather the user's reference images and identify the exact asset/version shown.
-2. Record the primary silhouette, overall width/height/depth ratios, large component boundaries, openings, edge radii, and visible construction seams.
-3. Identify material regions and distinguish geometry details from texture details.
-4. Mark visible moving parts and estimate their pivot axes.
-5. Build a reference board with front, side, top, rear, and three-quarter views when available. Keep all views from the same product variant.
-6. Separate observed facts from estimated dimensions. Use a known object or Roblox character as a scale reference where possible.
+## Production sequence
 
-## Proportion worksheet
-Create a short table with:
-- Overall dimensions and chosen unit scale.
-- Major component dimensions.
-- Component centre positions.
-- Opening sizes and wall thicknesses.
-- Pivot positions and motion clearances.
-- Material regions.
-- Details that need close-up reference.
+1. **Collect references.** Identify the exact object/version. Separate primary references from mood references. Prefer front, side, rear, top, and three-quarter views of the same variant.
+2. **Extract measurable facts.** Record silhouette, width/height/depth ratios, openings, major part boundaries, thicknesses, visible seams, material regions, and moving parts. Mark estimates separately from observed facts.
+3. **Set scale.** Choose a known Roblox scale anchor (for example, a character proxy or a known stud dimension). Use Blender Scene Units: Unit System **None**, Rotation **Degrees** for a Roblox-oriented scene.
+4. **Plan components.** List each component, dimensions, material, pivot, movement, and whether it needs separate collision.
+5. **Block out.** Match the silhouette and negative spaces before bevels, fasteners, seams, or micro-detail.
+6. **Build production geometry.** Select mesh, curve, Boolean, solidify, or sculpt methods according to the form. Keep major forms editable while proportions are changing.
+7. **Compare views.** Use orthographic views to judge proportion; use perspective and gameplay-distance views to judge the final read.
+8. **Revise by impact.** Correct silhouette, major proportions, openings, and component placement before small details.
+9. **Handoff.** Save the .blend source, preview angles, and an asset sheet describing dimensions, hierarchy, materials, pivots, and known assumptions.
 
-For a single image, use image ratios to create a proportional model brief. Keep hidden geometry simple until additional reference is available.
+## Reference review cameras
 
-## Blender scene setup
-Organise the scene into collections:
-- ASSET_ROOT
-- GEO
-- DETAILS
-- MOVING_PARTS
-- COLLISION
-- MATERIAL_PREVIEW
-- CAMERAS
+When a model exists and a consistent review set is useful, run `scripts/create_review_cameras.py` from Blender's Text Editor. It creates front, side, top, and three-quarter cameras around selected mesh objects. It does not alter mesh geometry or materials.
 
-Use descriptive object names and a stable asset origin. Establish a Roblox character or dimension proxy at the start of the project so scale remains consistent.
+## Modelling judgement
 
-## Blockout sequence
-1. Create the main bounding volumes.
-2. Match the silhouette in front, side, top, and three-quarter views.
-3. Place major openings and negative spaces.
-4. Add secondary shapes and functional interfaces.
-5. Check the proportions at the intended gameplay camera distance.
-6. Only then add bevels, small hardware, seams, and surface detail.
+- Do not invent hidden details that the references cannot support. Use simple hidden construction until more evidence exists.
+- Use image ratios for a single-view reference and label inferred dimensions as estimates.
+- Keep camera focal length, orthographic framing, and lighting stable when comparing iterations.
+- Judge the model both as a close-up asset and at the intended Roblox gameplay distance.
+- Geometry carries silhouette, thickness, openings, and cast-shadow features. Textures carry fine surface colour and micro-detail.
 
-Use a matching orthographic camera for reference comparisons. Use perspective for the final shape and presentation review.
+## Scene organisation
 
-## Production modelling sequence
-- Choose mesh, curve, Boolean, or sculpt methods according to the form.
-- Keep large forms editable and non-destructive during iteration.
-- Use real thickness for rims, shells, flanges, panels, and openings.
-- Establish clean edge flow around important silhouettes and cut-outs.
-- Add bevels according to physical scale and the highlight they should produce.
-- Separate parts that need independent materials, pivots, collision, or replacement.
-- Use instances or linked duplicates for repeated identical components.
-- Keep internal construction efficient when it cannot be seen or interacted with.
+Use predictable collections such as `ASSET_ROOT`, `GEO`, `DETAILS`, `MOVING_PARTS`, `COLLISION`, and `CAMERAS`. Name objects by function, not temporary creation order.
 
-## Visual comparison
-Render or inspect:
-1. Front orthographic.
-2. Side orthographic.
-3. Top orthographic.
-4. Three-quarter perspective.
-5. Close-up of the main identifying feature.
-6. Gameplay-distance view beside a Roblox character scale proxy.
+## Further resources
 
-Compare silhouette first, then component placement, curvature, edge treatment, material response, and small detail. Work from the largest visible mismatch to the smallest.
+- `references/reference-analysis-workflow.md` — image breakdown, proportion worksheet, camera comparison, and iteration rubric.
+- `scripts/create_review_cameras.py` — non-destructive review-camera generator.
 
-## Blender Python project pattern
-For procedural assets:
-- Organise creation into functions for dimensions, mesh generation, modifiers, materials, hierarchy, and export preparation.
-- Give generated objects stable names.
-- Use collections to group related objects.
-- Check that required objects and materials exist before changing them.
-- Keep scripts rerunnable by replacing or updating objects with known names.
-- Use Blender's data API for reliable scene construction; use operators for tasks that require Blender's operator context.
-- Inspect operator properties when scripts depend on Blender-version-specific settings.
+## Completion checklist
 
-## Final model review
-- Silhouette and proportions match the reference.
-- Major component boundaries are correctly placed.
-- Openings and negative spaces have correct shape and depth.
-- Curved surfaces have even highlights.
-- No unintended intersections, floating parts, or shading breaks.
-- Moving parts have correct pivots and clearance.
-- Object scale and origin suit Roblox Studio placement.
-- The model reads correctly at normal player distance.
-
-## Output structure
-Provide the editable Blender scene, export folder, texture folder, and a small set of reference-angle previews. Include a compact asset sheet listing dimensions, object hierarchy, materials, pivots, collision approach, and export format.
+- Main silhouette and proportions match the strongest references.
+- Openings and negative spaces have the right shape and depth.
+- Major parts and seams are in the correct locations.
+- Moving parts have plausible pivots and clearance.
+- No visible intersections, floating pieces, or unexplained geometry.
+- The model reads clearly beside a Roblox scale proxy.
+- Assumptions and missing references are documented.
