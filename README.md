@@ -1,5 +1,6 @@
-# Roblox + Blender Skill Pack — V3.1
+# Roblox Blender Production Suite V3.1
 
+**Official pack name: Roblox Blender Production Suite V3.1 (RBPS V3.1).**  
 **Exactly five skills. Markdown-only edition for RoPilot.**
 
 V3.1 fixes the Markdown-only importer limitation. Each skill's workflow and reusable Blender Python utilities are embedded directly inside its SKILL.md as fenced Markdown code blocks. The importer no longer needs to load separate Python files.
