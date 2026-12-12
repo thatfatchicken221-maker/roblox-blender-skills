@@ -1,51 +1,121 @@
 ---
 name: reference-first-modeling
-description: Analyse visual references, derive proportions, plan asset construction, and produce consistent Blender review views. Use when creating or revising a Roblox prop, environment asset, or character from images, screenshots, or product references.
+description: Analyse user references, derive proportions, block out accurate forms, compare camera views, and build reference-matched Roblox assets in Blender. Use for any model based on screenshots, photos, drawings, or product references.
 ---
 
-# Reference-First Modelling
+# Reference-First Modelling — V3.1
 
-Use this skill when an asset needs to match a supplied image or a specific real-world design. Treat the reference as the design source, not loose inspiration.
+This skill is a self-contained Markdown workflow. Its Python utility is included below as a fenced code block so Markdown-only skill importers retain it.
 
-## Production sequence
+## Core production standard
 
-1. **Collect references.** Identify the exact object/version. Separate primary references from mood references. Prefer front, side, rear, top, and three-quarter views of the same variant.
-2. **Extract measurable facts.** Record silhouette, width/height/depth ratios, openings, major part boundaries, thicknesses, visible seams, material regions, and moving parts. Mark estimates separately from observed facts.
-3. **Set scale.** Choose a known Roblox scale anchor (for example, a character proxy or a known stud dimension). Use Blender Scene Units: Unit System **None**, Rotation **Degrees** for a Roblox-oriented scene.
-4. **Plan components.** List each component, dimensions, material, pivot, movement, and whether it needs separate collision.
-5. **Block out.** Match the silhouette and negative spaces before bevels, fasteners, seams, or micro-detail.
-6. **Build production geometry.** Select mesh, curve, Boolean, solidify, or sculpt methods according to the form. Keep major forms editable while proportions are changing.
-7. **Compare views.** Use orthographic views to judge proportion; use perspective and gameplay-distance views to judge the final read.
-8. **Revise by impact.** Correct silhouette, major proportions, openings, and component placement before small details.
-9. **Handoff.** Save the .blend source, preview angles, and an asset sheet describing dimensions, hierarchy, materials, pivots, and known assumptions.
+Treat the reference as the design source, not loose inspiration. Preserve the identifying silhouette, proportions, part boundaries, negative spaces, material regions, and functional details. Do not invent visible details that contradict the reference.
 
-## Reference review cameras
+## 9-stage workflow
 
-When a model exists and a consistent review set is useful, run `scripts/create_review_cameras.py` from Blender's Text Editor. It creates front, side, top, and three-quarter cameras around selected mesh objects. It does not alter mesh geometry or materials.
+1. **Reference inventory.** Identify the exact product/version or design variant. Separate primary accuracy references from mood/style references. Prefer front, side, rear, top, and three-quarter views of the same variant.
+2. **Evidence extraction.** Record overall width/height/depth ratios, openings, rim and wall thickness, panel boundaries, seams, fasteners, material changes, and moving parts. Label every measurement as observed, inferred, or unknown.
+3. **Scale anchor.** Choose one trustworthy dimension or a Roblox character proxy. Maintain a consistent Blender-to-stud scale. For a Roblox-oriented Blender scene use Scene Units: Unit System None and Rotation Degrees, as described in the Creator Hub guide.
+4. **Proportion worksheet.** List major components, approximate dimensions, centre positions, opening sizes, pivot axes, material regions, and confidence level.
+5. **Blockout.** Match bounding proportions and negative spaces first. Use simple forms; do not bevel or add micro-detail yet.
+6. **Orthographic matching.** Compare front, side, and top views. Correct silhouette, component alignment, opening shape, and curvature before detail.
+7. **Production geometry.** Choose mesh loops, curves, Boolean cutters, Solidify, or separate objects according to the feature. Keep important surfaces editable while proportions are changing.
+8. **Look-dev comparison.** Use neutral lighting and repeatable camera framing. Review close-up, three-quarter, and gameplay-distance views beside a Roblox scale proxy.
+9. **Handoff.** Save the .blend source, reference images, preview angles, proportion worksheet, hierarchy, materials, pivots, and unresolved assumptions.
 
-## Modelling judgement
+## Modelling decision rules
 
-- Do not invent hidden details that the references cannot support. Use simple hidden construction until more evidence exists.
-- Use image ratios for a single-view reference and label inferred dimensions as estimates.
-- Keep camera focal length, orthographic framing, and lighting stable when comparing iterations.
-- Judge the model both as a close-up asset and at the intended Roblox gameplay distance.
-- Geometry carries silhouette, thickness, openings, and cast-shadow features. Textures carry fine surface colour and micro-detail.
+- Geometry is for silhouette, thickness, openings, large profile transitions, cast shadows, and parts that move.
+- Texture maps are for colour variation, fine scratches, pores, and detail too small to justify geometry.
+- Keep hidden construction simple unless it affects shadow, collision, or interaction.
+- Keep repeated components linked or instanced where practical.
+- Put seams on hidden surfaces, hard corners, or natural construction boundaries.
+- For one-view references, infer the unseen depth cautiously and label it as an estimate.
+- Never claim reference accuracy without checking at least the key orthographic views.
 
-## Scene organisation
+## Self-contained review-camera utility
 
-Use predictable collections such as `ASSET_ROOT`, `GEO`, `DETAILS`, `MOVING_PARTS`, `COLLISION`, and `CAMERAS`. Name objects by function, not temporary creation order.
+Use this only after selecting the asset mesh objects in Blender. It creates four cameras in a REVIEW_CAMERAS collection. It does not change mesh geometry, materials, or object transforms. Adjust REVIEW_MARGIN for framing.
 
-## Further resources
+~~~python
+import bpy
+from mathutils import Vector
 
-- `references/reference-analysis-workflow.md` — image breakdown, proportion worksheet, camera comparison, and iteration rubric.
-- `scripts/create_review_cameras.py` — non-destructive review-camera generator.
+REVIEW_MARGIN = 1.8
 
-## Completion checklist
+def world_bounds(objects):
+    points = [
+        obj.matrix_world @ Vector(corner)
+        for obj in objects
+        for corner in obj.bound_box
+    ]
+    if not points:
+        raise RuntimeError("Select at least one mesh object.")
+    minimum = Vector(tuple(min(p[i] for p in points) for i in range(3)))
+    maximum = Vector(tuple(max(p[i] for p in points) for i in range(3)))
+    return minimum, maximum
 
-- Main silhouette and proportions match the strongest references.
-- Openings and negative spaces have the right shape and depth.
-- Major parts and seams are in the correct locations.
-- Moving parts have plausible pivots and clearance.
-- No visible intersections, floating pieces, or unexplained geometry.
-- The model reads clearly beside a Roblox scale proxy.
-- Assumptions and missing references are documented.
+def point_camera_at(camera, target):
+    direction = target - camera.location
+    camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+
+def main():
+    meshes = [
+        obj for obj in bpy.context.selected_objects
+        if obj.type == "MESH"
+    ]
+    if not meshes:
+        raise RuntimeError("Select the asset mesh objects first.")
+
+    minimum, maximum = world_bounds(meshes)
+    center = (minimum + maximum) * 0.5
+    diagonal = max((maximum - minimum).length, 0.1)
+
+    collection = bpy.data.collections.get("REVIEW_CAMERAS")
+    if collection is None:
+        collection = bpy.data.collections.new("REVIEW_CAMERAS")
+        bpy.context.scene.collection.children.link(collection)
+
+    views = [
+        ("REVIEW_Front", Vector((0, -1, 0)), "ORTHO"),
+        ("REVIEW_Side", Vector((1, 0, 0)), "ORTHO"),
+        ("REVIEW_Top", Vector((0, 0, 1)), "ORTHO"),
+        ("REVIEW_ThreeQuarter", Vector((1, -1, 0.8)).normalized(), "PERSP"),
+    ]
+
+    for name, direction, camera_type in views:
+        camera_obj = bpy.data.objects.get(name)
+        if camera_obj is None or camera_obj.type != "CAMERA":
+            camera_data = bpy.data.cameras.new(name + "_Data")
+            camera_obj = bpy.data.objects.new(name, camera_data)
+        if collection not in camera_obj.users_collection:
+            for old_collection in list(camera_obj.users_collection):
+                old_collection.objects.unlink(camera_obj)
+            collection.objects.link(camera_obj)
+
+        camera_obj.data.type = camera_type
+        camera_obj.data.lens = 50
+        if camera_type == "ORTHO":
+            camera_obj.data.ortho_scale = diagonal * REVIEW_MARGIN
+
+        camera_obj.location = center + direction * diagonal * 2.2
+        point_camera_at(camera_obj, center)
+
+    print("Created review cameras in REVIEW_CAMERAS. Select a camera and render a review view.")
+
+main()
+~~~
+
+## Output checklist
+
+- Proportion worksheet with observed/inferred/unknown labels.
+- Main silhouette and negative spaces match the references.
+- Key orthographic views have been compared.
+- Materials and moving components are separated logically.
+- Model is readable at the intended Roblox camera distance.
+- The final .blend and preview renders are saved.
+- Assumptions are written down instead of silently guessed.
+
+## Related Markdown reference
+
+See references/reference-analysis-workflow.md for the proportion worksheet, evidence grading, and iteration review checklist.
