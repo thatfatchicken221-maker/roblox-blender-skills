@@ -1,124 +1,65 @@
 ---
-name: roblox-blender-export-optimization
-description: Blender-to-Roblox export preparation covering scale, axis conversion, FBX/glTF selection, mesh budgets, textures, collision, and Studio importer checks.
+name: roblox-export-optimization
+description: Prepare, audit, and export Blender assets for Roblox Studio, including scale, FBX settings, textures, triangle budgets, collisions, and import validation. Use when handing off a finished Blender prop, environment mesh, or supported rig to Roblox.
 ---
 
-# Roblox Export & Optimisation — V2
+# Roblox Export & Optimisation
 
-## Supported model formats
-Roblox Studio 3D Importer supports:
-- FBX (.fbx)
-- glTF (.gltf / .glb)
-- OBJ (.obj)
+## Choose the right interchange format
 
-FBX and glTF support multiple mesh objects and hierarchies, basic/PBR textures, rigs, and animation data. OBJ is suited to simpler static geometry when its feature limits are acceptable.
+Roblox Studio's 3D Importer supports FBX, glTF, and OBJ. Current Creator Hub guidance recommends FBX to access the broadest set of Studio import features, especially when rigs, skinning, or animation data are involved. FBX and glTF support hierarchies and PBR textures; their imported Explorer hierarchies can differ. OBJ is better suited to simpler static geometry.
 
-Choose FBX as a common interchange format for hierarchies, rigs, skinning, and animation. Choose glTF when its PBR packaging and hierarchy behaviour fit the asset. Inspect the imported hierarchy because glTF and FBX may create different Explorer structures.
+## Scene scale and axes
 
-## Blender project configuration
-Roblox's Blender guide recommends:
-- Unit System: None.
-- Rotation: Degrees.
-- A consistent model scale based on studs.
+For a Roblox-oriented Blender scene, Creator Hub recommends Scene Units: Unit System **None**, Rotation **Degrees**. Keep the model at a consistent stud scale and document the chosen scale anchor.
 
-Blender uses Z-up while Studio uses Y-up. Keep a written scale reference in the scene and include a Roblox character proxy during modelling.
+Blender is Z-up while Studio is Y-up. For the documented Blender-to-Studio workflow use:
+- FBX Apply Scalings: **FBX Unit Scale**.
+- Forward: **Z Forward**.
+- Up: **Y Up**.
+- Studio Importer: World Forward **Front**, World Up **Top**, Scale Unit **Stud**.
 
-## FBX export settings for Studio
-The current Roblox Blender workflow specifies:
-- Export only selected objects.
-- Apply Scalings: FBX Unit Scale.
-- Forward: Z Forward.
-- Up: Y Up.
+Check the Import Preview before committing. Do not mix an old 0.01-scale workflow with FBX Unit Scale; pick one pipeline and validate it with a known-size test object.
 
-For texture packaging, set Path Mode to Copy and enable Embed Textures when suitable for the asset. For static props, disable animation baking. For animated rigs, use the animation export workflow and the appropriate armature settings.
+## Export sequence
 
-When importing into Studio, use the current Importer transform settings: World Forward Front, World Up Top, and Scale Unit Stud as applicable to the Blender source setup. Check the import preview for scale and orientation before committing.
+1. Save the editable .blend source.
+2. Select only the intended export collection/objects.
+3. Remove cameras, lights, staging meshes, and reference boards from the export selection.
+4. Inspect applied transforms, modifiers, normals, UVs, materials, and names.
+5. Ensure each individual general-purpose mesh is within the current 20,000-triangle guidance; specialised avatar asset categories may have different limits.
+6. Prepare simplified collision meshes/proxies where appropriate.
+7. Export FBX with Path Mode Copy, Embed Textures where applicable, selected objects only, FBX Unit Scale, Z Forward, Y Up, and Add Leaf Bones disabled.
+8. Disable Bake Animation for static props. Enable and configure it only for an animation export.
+9. Import into Studio and inspect warnings, size, orientation, hierarchy, materials, pivots, and collision behaviour in Play mode.
 
-## Pre-export scene cleanup
-1. Save a versioned Blender source file.
-2. Select the export collection only.
-3. Remove unneeded cameras, lights, reference images, and staging geometry from the export selection.
-4. Evaluate or apply modifiers where the export format requires final geometry.
-5. Check object names and hierarchy.
-6. Check transforms and pivot placement.
-7. Remove loose, duplicate, hidden, or accidental mesh geometry.
-8. Check normals, triangulation, and mesh thickness.
-9. Check UV coordinates and texture assignments.
-10. Include the intended texture files or embed them.
-11. Create collision proxies for complex visual meshes.
-12. Export to a dedicated folder.
+## Automation
 
-## Blender preflight script
-~~~python
-import bpy
+- Run `scripts/roblox_preflight.py` with the intended mesh objects selected. It reports geometry, scale, UV, material, and modifier concerns without modifying the scene.
+- Review the report before export.
+- Run `scripts/export_selected_fbx.py` only after checking its output-path setting and selecting the intended export objects. The script exports selected objects only and uses the documented static-asset FBX preset.
+- Use `assets/ASSET_HANDOFF_TEMPLATE.md` for a concise delivery record.
 
-def roblox_asset_preflight():
-    results = []
-    for obj in bpy.context.scene.objects:
-        if obj.type != "MESH":
-            continue
+## Geometry, materials, and collision
 
-        triangles = sum(max(0, len(poly.vertices) - 2) for poly in obj.data.polygons)
-        results.append({
-            "name": obj.name,
-            "triangles_estimate": triangles,
-            "dimensions": tuple(round(v, 4) for v in obj.dimensions),
-            "uv_layers": len(obj.data.uv_layers),
-            "material_slots": len(obj.material_slots),
-            "scale": tuple(round(v, 4) for v in obj.scale),
-        })
+- General Roblox mesh guidance: maximum 20,000 triangles per individual mesh. Check category-specific rules for avatars/accessories.
+- A MeshPart has one material assignment. Use separate meshes for independent material assignments or a suitable texture atlas/PBR workflow.
+- Visual geometry and collision geometry solve different problems. Use a simple box/hull/proxy for ordinary player contact; reserve detailed collision for interactions that need it.
+- Check the actual imported result. An export completing does not prove that scale, textures, hierarchy, or collision imported correctly.
 
-    for item in results:
-        print(item)
-    return results
-~~~
+## Further resources
 
-The report is a preflight aid. Inspect unusual values and the final mesh visually.
+- `references/studio-import-checklist.md` — import settings, common failure checks, and acceptance criteria.
+- `scripts/roblox_preflight.py` — read-only mesh and scene report.
+- `scripts/export_selected_fbx.py` — selected-object static FBX export.
 
-## Mesh budgets and geometry
-Current general Roblox mesh guidance sets a maximum of 20,000 triangles per individual mesh. Avatar items have their own category-specific geometry requirements. General geometry guidance also requires watertight geometry, volume, and quads where practical.
+## Completion checklist
 
-Optimisation priorities:
-1. Preserve the silhouette.
-2. Preserve curved highlight paths.
-3. Preserve important openings and intersections.
-4. Remove hidden surfaces that cannot be seen or interacted with.
-5. Reduce internal geometry and tiny details that do not survive gameplay scale.
-6. Reuse common meshes and textures for repeated props.
-7. Split large assets according to current size and import requirements.
-
-## Collision planning
-Choose collision geometry based on use:
-- Box for simple rectangular props.
-- Hull for convex forms.
-- Default or a more detailed collision option for concave forms that need it.
-- PreciseConvexDecomposition for complex interactions where its cost is justified.
-- Separate invisible proxy parts for highly detailed or hollow props.
-
-Visual detail and collision detail are separate deliverables. A realistic toilet bowl, chair, or machine cavity will often need a simpler player-contact shape.
-
-## Studio import acceptance checklist
-1. Open File > Import in Studio.
-2. Select the FBX, glTF, or OBJ file.
-3. Review import warnings and the preview.
-4. Check scale and orientation.
-5. Check hierarchy and object names in Explorer.
-6. Check materials and texture loading.
-7. Check pivots and movement for assembled parts.
-8. Check collision and player contact in Play mode.
-9. Inspect at avatar eye height and the intended camera distance.
-10. Save the import settings and known limitations in the handoff note.
-
-## Delivery package
-- Editable Blender source.
-- Export file.
-- Texture maps.
-- Collision geometry or proxy components when needed.
-- Preview images.
-- Asset sheet with scale, hierarchy, triangle counts, maps, collision method, and import observations.
-
-## Official references
-- Blender workflow: https://create.roblox.com/docs/art/blender
-- Importer: https://create.roblox.com/docs/studio/importer
-- Geometry specifications: https://create.roblox.com/docs/art/modeling/specifications
-- Export requirements: https://create.roblox.com/docs/art/modeling/export-requirements
+- Source .blend is saved.
+- Only intended objects are selected for export.
+- Per-mesh triangle counts meet the relevant category limit.
+- UVs and material assignments are valid for the chosen pipeline.
+- Correct scale/axis settings are used consistently.
+- Studio import warnings have been reviewed.
+- Imported scale, orientation, hierarchy, textures, pivots, and collision have been tested.
+- Handoff notes state what was actually checked.
