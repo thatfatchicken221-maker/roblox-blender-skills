@@ -1,100 +1,65 @@
 ---
-name: roblox-blender-rigging-animation
-description: Rigging and animation workflow for Roblox characters, rigid block characters, creatures, and mechanical Blender props, including pivots, skinning, animation export, and Studio validation.
+name: rigging-animation
+description: Prepare mechanical pivots, character rigs, skin weights, and animation clips in Blender for Roblox import. Use when building moving props, creatures, R6/R15-related assets, or animation-ready meshes.
 ---
 
-# Roblox Rigging & Animation — V2
+# Rigging & Animation
 
-## Target selection
-Identify the target asset type before rig construction:
-- Standard Roblox R6 character.
-- Standard Roblox R15 character.
-- Custom skinned or bone-driven character.
-- Rigid block character.
-- Mechanical prop with moving parts.
-- Creature with deforming mesh.
+## Select the target pipeline first
 
-Use the actual target rig or a matching Roblox template when available. R6, R15, and custom rigs have different structural expectations.
+Identify whether the deliverable is:
+- A rigid mechanical prop with independent parts.
+- A rigid/block character.
+- A skinned character or creature.
+- An animation clip intended for an existing Roblox rig.
 
-## Rigid versus deforming
-### Rigid mechanical props
-Use separate objects and pivots for lids, doors, levers, wheels, knobs, drawers, and panels. Parent moving parts to a clear root. Place each origin on the intended hinge or rotation axis.
+Do not treat these as interchangeable. Use the actual target rig/template when a Roblox character pipeline is required. Blender bone naming and hierarchy alone do not guarantee compatibility with a standard Roblox R6/R15 character.
 
-### Block-style characters
-Use rigid part construction for classic blocky proportions when deformation is not needed. Use the target Roblox character structure and joints for the intended animation workflow.
+## Mechanical props
 
-### Skinned characters and creatures
-Use an armature when the mesh needs deformation. Align bones to anatomical joints and expected motion. Keep the hierarchy compact and the bone naming consistent with the target pipeline.
+- Separate moving parts from static geometry.
+- Place each pivot on the real hinge/rotation axis.
+- Use an Empty or a suitable parent object as the pivot controller.
+- Keep a stable root and descriptive hierarchy.
+- Test the full movement arc for intersections and clearance.
+- Align visual and collision components throughout the motion.
 
-## Rigging sequence
-1. Finalise the major mesh forms and scene scale.
-2. Place the root and main joints.
-3. Establish bone roll and local axes consistently.
-4. Create the parent hierarchy.
-5. Bind the mesh using automatic weights only as an initial pass where appropriate.
-6. Refine weights around shoulders, elbows, wrists, hips, knees, neck, and other deformation zones.
-7. Test extreme joint angles before animation.
-8. Inspect weight bleed, collapsing, twisting, detached regions, and unwanted stretching.
-9. Separate rigid attachments from deforming surfaces.
-10. Save a rig-only test file before final animation.
+Run `scripts/create_mechanical_pivots.py` only after placing Blender's 3D Cursor at the intended hinge point and selecting the parts that should receive individual pivots. The script creates one Empty per selected mesh and preserves each mesh's world transform.
 
-## Mechanical pivot setup
-- Position the object origin at the hinge axis.
-- Orient the local rotation axis to the mechanical motion.
-- Parent the part to a stable prop root.
-- Test the full motion range with a driver or keyed rotation.
-- Check clearances against the body and nearby parts.
-- Keep visual geometry and collision components aligned during motion.
+## Skinned rigs
+
+1. Start from the intended Roblox rig/template where available.
+2. Establish root, joint positions, bone roll, and local axes.
+3. Bind the mesh; automatic weights are only an initial pass.
+4. Refine weights at shoulders, elbows, wrists, hips, knees, neck, and other deformation zones.
+5. Test extreme poses before polishing animation.
+6. Inspect unweighted vertices, weight bleed, collapsing joints, twisting, detached parts, and unwanted stretching.
+
+Run `scripts/rig_audit.py` to report selected armatures, selected mesh vertex groups, unweighted vertices, group names not found in the selected armature, and available actions. The audit is read-only.
 
 ## Animation planning
-For each action record:
-- Purpose and target rig.
-- Start pose and end pose.
-- Frame range and frame rate.
-- Looping or one-shot behaviour.
-- Root movement or in-place movement.
-- Main timing beats: anticipation, action, follow-through, settle.
-- Required moving parts and constraints.
 
-Build readable motion with clear silhouettes. Keep contact points stable, avoid foot sliding, joint pops, unwanted scale changes, and abrupt pivot shifts. Use separate clips for independent actions when that makes Studio playback easier.
+For each clip, record target rig, purpose, frame range, frame rate, loop/one-shot state, root motion, contact points, and key timing beats. Use clear silhouettes and stable contacts. Check foot sliding, joint pops, pivot shifts, and unintended scale changes.
 
-## Cutscene separation
-Character and prop animation can be authored in Blender. Roblox cutscene cameras, dialogue, player input, VFX, audio events, and respawn logic are generally orchestrated in Studio scripts. A Blender camera animation is not automatically a Roblox camera cutscene.
+Use separate actions for independent clips where practical. For FBX export, select the intended mesh and armature and configure animation baking for the required action/range. Static prop exports should keep Bake Animation disabled.
 
-## FBX rig/animation export
-For animated assets:
-- Select the intended mesh and armature objects.
-- Use FBX and include the armature hierarchy.
-- Disable Add Leaf Bones for Roblox workflows.
-- Enable animation baking only when animation data is part of the export.
-- Check the intended action/NLA range and frame sampling.
-- Keep the rig rest pose and transforms consistent.
-- Export a short test clip before the full animation set.
+## Studio validation
 
-Blender exporter settings can vary by version. Inspect the installed FBX exporter properties and check the test import before final delivery.
+After import, verify the hierarchy, bone/joint structure, skin deformation, clip duration, frame range, root motion, looping, and playback on the intended Roblox rig/controller. Mechanical prop pivots and runtime behaviour generally need Studio-side setup and testing.
 
-## Studio testing
-Use Studio's Importer for the exported model and animation data. Inspect:
-- Imported hierarchy and bone structure.
-- Rig type and joint placement.
-- Skin deformation at extreme poses.
-- Animation clip length and frame range.
-- Root motion and loop behaviour.
-- Playback on the intended rig and controller.
-- Mechanical pivot alignment and collision interaction.
+A Blender camera animation is not automatically a Roblox runtime cutscene. Camera choreography, dialogue, input, VFX, audio, and gameplay sequencing usually need Studio-side implementation.
 
-## Common debugging
-- Wrong orientation: inspect Blender Z-up and Studio Y-up axis settings.
-- Wrong scale: inspect scene scale, FBX unit scale, and Studio Scale Unit.
-- Missing animation: inspect selected armature, actions/NLA range, bake-animation option, and importer settings.
-- Detached rigid parts: inspect parenting, joint setup, and origins.
-- Deformation collapse: inspect bone placement, weights, rest pose, and transforms.
-- Cutscene camera not playing: implement camera choreography in Studio scripts.
+## Further resources
 
-## Deliverables
-Provide the .blend source, export file, named animation clips, rig hierarchy overview, and a brief validation sheet describing tested poses, animation ranges, and Studio import status.
+- `references/rigging-and-animation-workflow.md` — mechanical pivot planning, skinned rig checks, animation export, and Studio acceptance.
+- `scripts/create_mechanical_pivots.py` — cursor-driven mechanical pivot Empty creation.
+- `scripts/rig_audit.py` — read-only rig and weight report.
 
-## Official references
-- Roblox rig a simple mesh: https://create.roblox.com/docs/art/modeling/rig-a-simple-mesh
-- Roblox Importer: https://create.roblox.com/docs/studio/importer
-- Roblox Blender workflow: https://create.roblox.com/docs/art/blender
+## Completion checklist
+
+- Target rig/pipeline is identified.
+- Pivots or bones are aligned to the intended motion.
+- Mesh weights have been reviewed in extreme poses.
+- Animation timing and range are documented.
+- Export includes the intended mesh/armature/actions.
+- Studio import and playback have been checked on the actual target rig.
