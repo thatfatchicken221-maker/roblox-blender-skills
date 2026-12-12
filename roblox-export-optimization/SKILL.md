@@ -1,65 +1,140 @@
 ---
 name: roblox-export-optimization
-description: Prepare, audit, and export Blender assets for Roblox Studio, including scale, FBX settings, textures, triangle budgets, collisions, and import validation. Use when handing off a finished Blender prop, environment mesh, or supported rig to Roblox.
+description: Audit and export Blender assets for Roblox Studio, including mesh statistics, UVs, scene scale, FBX options, collision planning, and import acceptance. Use when preparing a prop, environment mesh, or supported rig for Studio.
 ---
 
-# Roblox Export & Optimisation
+# Roblox Export & Optimisation — V3.1
 
-## Choose the right interchange format
+This is the self-contained Markdown edition. The Blender Python tools are included as code blocks so a Markdown-only skill importer retains them.
 
-Roblox Studio's 3D Importer supports FBX, glTF, and OBJ. Current Creator Hub guidance recommends FBX to access the broadest set of Studio import features, especially when rigs, skinning, or animation data are involved. FBX and glTF support hierarchies and PBR textures; their imported Explorer hierarchies can differ. OBJ is better suited to simpler static geometry.
+## Documented default workflow
 
-## Scene scale and axes
+For ordinary props, use FBX for broad 3D Importer support. Roblox's current Blender guidance specifies:
+- Blender Scene Units: Unit System None; Rotation Degrees.
+- FBX Apply Scalings: FBX Unit Scale.
+- FBX Forward: Z Forward.
+- FBX Up: Y Up.
+- Studio Importer: World Forward Front; World Up Top; Scale Unit Stud.
 
-For a Roblox-oriented Blender scene, Creator Hub recommends Scene Units: Unit System **None**, Rotation **Degrees**. Keep the model at a consistent stud scale and document the chosen scale anchor.
+Do not combine the FBX Unit Scale approach with a separate 0.01 scale workaround. Pick one documented pipeline and validate it with a known-size test object. Avatar accessories and character bodies have additional category-specific rules.
 
-Blender is Z-up while Studio is Y-up. For the documented Blender-to-Studio workflow use:
-- FBX Apply Scalings: **FBX Unit Scale**.
-- Forward: **Z Forward**.
-- Up: **Y Up**.
-- Studio Importer: World Forward **Front**, World Up **Top**, Scale Unit **Stud**.
+## Utility A — read-only export preflight
 
-Check the Import Preview before committing. Do not mix an old 0.01-scale workflow with FBX Unit Scale; pick one pipeline and validate it with a known-size test object.
+Select intended mesh objects and run this first. It checks evaluated triangle estimates (including modifiers), UV layers, material slots, and object scale. It does not modify the scene.
 
-## Export sequence
+~~~python
+import bpy
 
-1. Save the editable .blend source.
-2. Select only the intended export collection/objects.
-3. Remove cameras, lights, staging meshes, and reference boards from the export selection.
-4. Inspect applied transforms, modifiers, normals, UVs, materials, and names.
-5. Ensure each individual general-purpose mesh is within the current 20,000-triangle guidance; specialised avatar asset categories may have different limits.
-6. Prepare simplified collision meshes/proxies where appropriate.
-7. Export FBX with Path Mode Copy, Embed Textures where applicable, selected objects only, FBX Unit Scale, Z Forward, Y Up, and Add Leaf Bones disabled.
-8. Disable Bake Animation for static props. Enable and configure it only for an animation export.
-9. Import into Studio and inspect warnings, size, orientation, hierarchy, materials, pivots, and collision behaviour in Play mode.
+GENERAL_TRIANGLE_GUIDE = 20000
 
-## Automation
+def evaluated_triangle_count(obj, depsgraph):
+    evaluated = obj.evaluated_get(depsgraph)
+    mesh = evaluated.to_mesh()
+    try:
+        return sum(max(0, len(poly.vertices) - 2) for poly in mesh.polygons)
+    finally:
+        evaluated.to_mesh_clear()
 
-- Run `scripts/roblox_preflight.py` with the intended mesh objects selected. It reports geometry, scale, UV, material, and modifier concerns without modifying the scene.
-- Review the report before export.
-- Run `scripts/export_selected_fbx.py` only after checking its output-path setting and selecting the intended export objects. The script exports selected objects only and uses the documented static-asset FBX preset.
-- Use `assets/ASSET_HANDOFF_TEMPLATE.md` for a concise delivery record.
+def main():
+    meshes = [
+        obj for obj in bpy.context.selected_objects
+        if obj.type == "MESH"
+    ]
+    if not meshes:
+        raise RuntimeError("Select the intended export mesh objects.")
 
-## Geometry, materials, and collision
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    for obj in meshes:
+        triangles = evaluated_triangle_count(obj, depsgraph)
+        material_names = [
+            slot.material.name if slot.material else None
+            for slot in obj.material_slots
+        ]
+        issues = []
 
-- General Roblox mesh guidance: maximum 20,000 triangles per individual mesh. Check category-specific rules for avatars/accessories.
-- A MeshPart has one material assignment. Use separate meshes for independent material assignments or a suitable texture atlas/PBR workflow.
-- Visual geometry and collision geometry solve different problems. Use a simple box/hull/proxy for ordinary player contact; reserve detailed collision for interactions that need it.
-- Check the actual imported result. An export completing does not prove that scale, textures, hierarchy, or collision imported correctly.
+        if triangles > GENERAL_TRIANGLE_GUIDE:
+            issues.append(
+                "Over general 20k guidance; check current asset-category rules."
+            )
+        if len(obj.data.uv_layers) == 0:
+            issues.append("No UV map.")
+        if any(name is None for name in material_names):
+            issues.append("At least one empty material slot.")
+        if any(abs(value - 1.0) > 1e-4 for value in obj.scale):
+            issues.append("Non-unit object scale; review intended export transforms.")
 
-## Further resources
+        print({
+            "object": obj.name,
+            "evaluated_triangle_estimate": triangles,
+            "dimensions": tuple(round(value, 4) for value in obj.dimensions),
+            "scale": tuple(round(value, 4) for value in obj.scale),
+            "uv_layer_count": len(obj.data.uv_layers),
+            "materials": material_names,
+            "issues": issues,
+        })
 
-- `references/studio-import-checklist.md` — import settings, common failure checks, and acceptance criteria.
-- `scripts/roblox_preflight.py` — read-only mesh and scene report.
-- `scripts/export_selected_fbx.py` — selected-object static FBX export.
+    print("Preflight finished. Review each warning; this is not a Studio import test.")
 
-## Completion checklist
+main()
+~~~
 
-- Source .blend is saved.
-- Only intended objects are selected for export.
-- Per-mesh triangle counts meet the relevant category limit.
-- UVs and material assignments are valid for the chosen pipeline.
-- Correct scale/axis settings are used consistently.
-- Studio import warnings have been reviewed.
-- Imported scale, orientation, hierarchy, textures, pivots, and collision have been tested.
-- Handoff notes state what was actually checked.
+## Utility B — selected-object static FBX export
+
+Save the .blend file first. Select only intended export objects. Change OUTPUT_NAME if needed. This writes a file to an exports folder beside the .blend file. It is configured for static assets; do not use it as an animation export preset.
+
+~~~python
+import bpy
+import os
+
+OUTPUT_DIR = bpy.path.abspath("//exports")
+OUTPUT_NAME = "roblox_asset.fbx"
+
+def main():
+    selected = list(bpy.context.selected_objects)
+    if not selected:
+        raise RuntimeError("Select the intended export objects.")
+
+    if not bpy.data.filepath:
+        raise RuntimeError("Save the .blend file before using the relative export folder.")
+
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    filepath = os.path.join(OUTPUT_DIR, OUTPUT_NAME)
+
+    result = bpy.ops.export_scene.fbx(
+        filepath=filepath,
+        use_selection=True,
+        object_types={"MESH", "EMPTY", "ARMATURE"},
+        apply_scale_options="FBX_SCALE_UNITS",
+        axis_forward="Z",
+        axis_up="Y",
+        path_mode="COPY",
+        embed_textures=True,
+        add_leaf_bones=False,
+        bake_anim=False,
+    )
+
+    if "FINISHED" not in result:
+        raise RuntimeError("Blender did not report a completed FBX export.")
+    print("FBX export written:", filepath)
+
+main()
+~~~
+
+## Export preparation checklist
+
+1. Save a versioned .blend source.
+2. Select only intended export objects; exclude cameras, lights, reference boards, and staging meshes.
+3. Review evaluated geometry, transforms, names, origins, modifiers, normals, UVs, and material assignments.
+4. Use the appropriate triangle budget for the exact Roblox asset category. The 20,000-triangle figure is general MeshPart guidance, not a universal avatar limit.
+5. Use simple collision proxies for ordinary player contact; only use detailed collision when gameplay requires it.
+6. Export with the documented FBX settings above.
+7. Import through Studio's 3D Importer and review warnings before committing.
+8. Verify size against a known-scale proxy, orientation, hierarchy, textures, pivots, and collision in Play mode.
+
+## Important limits
+
+A successful FBX write does not prove that the asset imports correctly. The preflight estimate is a diagnostic aid, not an official Roblox validator. For complex ngons and modifier stacks, inspect the evaluated mesh and Studio result. One MeshPart should not be treated as a multi-material Blender object; plan splits or texture maps.
+
+## Related Markdown reference
+
+See references/studio-import-checklist.md for Studio-side checks and troubleshooting.
