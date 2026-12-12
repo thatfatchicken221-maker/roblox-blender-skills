@@ -1,40 +1,124 @@
 ---
 name: roblox-export-optimization
-description: Audit and export Blender assets for Roblox Studio, including mesh statistics, UVs, scene scale, FBX options, collision planning, and import acceptance. Use when preparing a prop, environment mesh, or supported rig for Studio.
+description: Prepare Blender meshes for Roblox Studio with reliable scale, pivots, geometry budgets, collision planning, FBX export, Studio import checks, and release handoff. Use for static props and environment assets; identify special avatar or rigged categories before choosing settings.
 ---
 
-# Roblox Export & Optimisation — V4.0
+# Roblox Export Optimization — V4.0
 
-The Blender utilities are embedded in this Markdown skill so the Markdown-only importer retains them.
+## Mission
 
-## Documented default workflow
+Deliver a clean, predictable asset from Blender into Roblox Studio. Optimize for correct dimensions, orientation, hierarchy, materials, collision, and maintainability—not merely a successful FBX file.
 
-For ordinary props, use FBX for broad 3D Importer support. Roblox's current Blender guidance specifies:
-- Blender Scene Units: Unit System None; Rotation Degrees.
-- FBX Apply Scalings: FBX Unit Scale.
-- FBX Forward: Z Forward.
-- FBX Up: Y Up.
-- Studio Importer: World Forward Front; World Up Top; Scale Unit Stud.
+This skill covers ordinary static props and environment meshes by default. If the asset is a rigid accessory, layered accessory, avatar body, skinned character, or animated rig, stop and use the matching category-specific Roblox requirements and the rigging-animation skill. Do not apply the static export preset blindly.
 
-Do not combine FBX Unit Scale with a separate 0.01 scale workaround. Choose one pipeline and validate with a known-size test object. Avatar items and character bodies have additional category-specific rules.
+## Required workflow
 
-## Utility A — read-only export preflight
+### 1. Classify the deliverable
 
-Select intended mesh objects and run this first. It checks evaluated triangle estimates (including modifiers), UV layers, material slots, and object scale. It does not modify the scene.
+Record whether the asset is:
+- one static mesh;
+- a multi-part static Model;
+- a moving assembly with separate pivots;
+- a skinned or animated rig;
+- an avatar/accessory category with special requirements.
 
-~~~python
+Confirm target dimensions, intended pivot, material/texture delivery, collision needs, and whether object hierarchy must be preserved. Ask only for missing information that changes export settings.
+
+### 2. Protect the source and clean the scene
+
+1. Save a versioned `.blend` file before destructive cleanup or export.
+2. Keep an editable source collection separate from the export collection.
+3. Exclude cameras, lights, reference images, staging geometry, unused duplicates, and hidden helper objects unless explicitly required.
+4. Give export objects stable, descriptive names. Remove accidental duplicate meshes and empty material slots.
+5. Inspect modifiers and decide which must be applied. Do not apply modifiers blindly to rigs, shape keys, or workflows that need procedural editability.
+6. Confirm normals, UV maps, material assignments, and image paths.
+
+### 3. Validate geometry and budgets
+
+For ordinary general meshes, Roblox's current general specification says:
+- each individual mesh must not exceed 20,000 triangles;
+- geometry must be watertight, without exposed holes or backfaces;
+- use quads where possible;
+- meshes must have volume and cannot be zero-thickness.
+
+Avatar categories have separate requirements and may have lower budgets. Treat 20,000 as a per-mesh general ceiling, not a target and not a universal avatar budget. Leave a sensible margin for later edits and inspect evaluated geometry after modifiers.
+
+Use the read-only preflight below as a first-pass report. It does not prove that topology, normals, collision, or Studio import are valid.
+
+### 4. Set one consistent scale and axis pipeline
+
+For the documented Blender-to-Studio workflow:
+- Blender Scene Units: Unit System **None**; Rotation **Degrees**.
+- Blender FBX export: Apply Scaling **FBX Unit Scale**, Forward **Z Forward**, Up **Y Up**.
+- Keep other scaling values at their defaults unless a documented project-specific pipeline requires otherwise.
+- Studio Importer: World Forward **Front**, World Up **Top**, Scale Unit **Stud**.
+- Enable **Insert Using Scene Position** when the asset should retain its Blender scene placement.
+
+Do not stack multiple scale workarounds. Roblox documents alternative FBX scale methods, but this pack uses FBX Unit Scale as its default. Prove the pipeline with a known-size test object before bulk export.
+
+### 5. Set origins and pivots intentionally
+
+Choose an origin that supports the asset's use:
+- static prop: base or meaningful placement point;
+- door or hinge: hinge axis;
+- wheel or rotating part: rotation centre;
+- multi-part moving object: one intentional pivot per moving part;
+- rig: root and hierarchy required by the target rig.
+
+Check parent transforms, non-uniform or negative scale, object rotations, and offsets between visible geometry and pivots. Applying transforms is not automatically safe for every rig or modifier stack.
+
+### 6. Plan collision separately from visual geometry
+
+Use a visual mesh for appearance and a simpler collision representation when practical. Remove tiny decorative details from collision unless gameplay depends on them. Preserve walkable surfaces, openings, and moving clearances. Select and test the appropriate Studio MeshPart CollisionFidelity; Blender proxy geometry does not automatically configure the Studio property.
+
+### 7. Export the correct format and selection
+
+For ordinary static assets, use FBX with:
+- Include: **Limit to Selected Objects**;
+- Transform: **FBX Unit Scale**, **Z Forward**, **Y Up**;
+- Path Mode: **Copy** and Embed Textures when appropriate;
+- Add Leaf Bones: disabled;
+- Bake Animation: disabled for static assets.
+
+Blender and Roblox interfaces can change. Verify the actual exporter fields against the current Creator Hub guide. Use the static export utility below only for selected static mesh objects. For animated exports, use the rigging-animation workflow and category-specific settings.
+
+### 8. Import into Studio and prove acceptance
+
+Use Studio's 3D Importer preview. Check dimensions, orientation, placement, hierarchy, materials, warnings, pivots, and collision. Then test the asset in a real place, including Play mode for collision or moving parts. An FBX file being written successfully is not an import test.
+
+Follow the consolidated Studio validation and troubleshooting guide:
+`references/studio-import-qa.md`.
+
+### 9. Record a useful handoff
+
+Record:
+- asset name and version;
+- Blender version and export format;
+- target category and expected dimensions;
+- export preset and Studio import settings;
+- mesh/triangle counts and collision approach;
+- texture files or embedded-texture status;
+- Studio test result and unresolved warnings;
+- known limitations and source `.blend` location.
+
+Never label an asset “Studio tested” unless it has actually been imported and checked in Studio.
+
+---
+
+## Utility A — read-only selected-mesh preflight
+
+Select the intended mesh objects and run this in Blender's Text Editor. It reports evaluated triangle estimates (including the current modifier result), dimensions, object scale, UV layers, and material slots. It does not change the scene or export files.
+
+```python
 import bpy
 
-GENERAL_TRIANGLE_GUIDE = 20000
+GENERAL_MESH_TRIANGLE_LIMIT = 20_000
 
 def evaluated_triangle_count(obj, depsgraph):
     evaluated = obj.evaluated_get(depsgraph)
     mesh = evaluated.to_mesh()
     try:
-        return sum(
-            max(0, len(poly.vertices) - 2)
-            for poly in mesh.polygons
-        )
+        return sum(max(0, len(poly.vertices) - 2) for poly in mesh.polygons)
     finally:
         evaluated.to_mesh_clear()
 
@@ -44,29 +128,31 @@ def main():
         if obj.type == "MESH"
     ]
     if not meshes:
-        raise RuntimeError("Select the intended export mesh objects.")
+        raise RuntimeError("Select at least one intended mesh object.")
 
     depsgraph = bpy.context.evaluated_depsgraph_get()
     for obj in meshes:
-        triangles = evaluated_triangle_count(obj, depsgraph)
+        triangle_count = evaluated_triangle_count(obj, depsgraph)
         material_names = [
             slot.material.name if slot.material else None
             for slot in obj.material_slots
         ]
         issues = []
 
-        if triangles > GENERAL_TRIANGLE_GUIDE:
-            issues.append("Over general 20k guidance; check category rules.")
-        if len(obj.data.uv_layers) == 0:
-            issues.append("No UV map.")
+        if triangle_count > GENERAL_MESH_TRIANGLE_LIMIT:
+            issues.append("Above the general per-mesh 20,000-triangle ceiling; reduce or verify category rules.")
+        if not obj.data.uv_layers:
+            issues.append("No UV map found.")
         if any(name is None for name in material_names):
             issues.append("At least one empty material slot.")
         if any(abs(value - 1.0) > 1e-4 for value in obj.scale):
-            issues.append("Non-unit scale; review export transforms.")
+            issues.append("Non-unit object scale; review transforms and export pipeline.")
+        if not obj.data.polygons:
+            issues.append("Mesh has no polygons.")
 
         print({
             "object": obj.name,
-            "evaluated_triangle_estimate": triangles,
+            "evaluated_triangle_estimate": triangle_count,
             "dimensions": tuple(round(v, 4) for v in obj.dimensions),
             "scale": tuple(round(v, 4) for v in obj.scale),
             "uv_layer_count": len(obj.data.uv_layers),
@@ -74,28 +160,32 @@ def main():
             "issues": issues,
         })
 
-    print("Preflight finished. This is not a Studio import test.")
+    print("Preflight complete. Inspect topology and validate the actual Studio import separately.")
 
 main()
-~~~
+```
 
-## Utility B — selected-object static FBX export
+## Utility B — selected static-mesh FBX export
 
-Save the .blend file first. Select only intended export objects. Change OUTPUT_NAME if needed. This writes to an exports folder beside the .blend file. It is configured for static assets, not animation export.
+Save the `.blend` file first. Select only intended static mesh objects. Change `OUTPUT_NAME` before running. This writes an FBX into an `exports` folder beside the saved project. It is deliberately static-only: it does not export armatures or animation.
 
-~~~python
+```python
 import bpy
 import os
 
 OUTPUT_DIR = bpy.path.abspath("//exports")
-OUTPUT_NAME = "roblox_asset.fbx"
+OUTPUT_NAME = "roblox_static_asset.fbx"
 
 def main():
-    selected = list(bpy.context.selected_objects)
-    if not selected:
-        raise RuntimeError("Select the intended export objects.")
     if not bpy.data.filepath:
         raise RuntimeError("Save the .blend file before exporting.")
+
+    selected_meshes = [
+        obj for obj in bpy.context.selected_objects
+        if obj.type == "MESH"
+    ]
+    if not selected_meshes:
+        raise RuntimeError("Select at least one static mesh object.")
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     filepath = os.path.join(OUTPUT_DIR, OUTPUT_NAME)
@@ -103,7 +193,7 @@ def main():
     result = bpy.ops.export_scene.fbx(
         filepath=filepath,
         use_selection=True,
-        object_types={"MESH", "EMPTY", "ARMATURE"},
+        object_types={"MESH"},
         apply_scale_options="FBX_SCALE_UNITS",
         axis_forward="Z",
         axis_up="Y",
@@ -115,24 +205,20 @@ def main():
 
     if "FINISHED" not in result:
         raise RuntimeError("Blender did not report a completed FBX export.")
-    print("FBX export written:", filepath)
+
+    if not os.path.isfile(filepath) or os.path.getsize(filepath) == 0:
+        raise RuntimeError("Export did not produce a non-empty FBX file.")
+
+    print("Static FBX written:", filepath)
 
 main()
-~~~
+```
 
-## Export preparation checklist
+## Non-negotiable quality gates
 
-1. Save a versioned .blend source.
-2. Select only intended export objects; exclude cameras, lights, reference boards, and staging meshes.
-3. Review evaluated geometry, transforms, names, origins, modifiers, normals, UVs, and materials.
-4. Apply the current triangle budget for the exact Roblox category. The 20,000 figure is general MeshPart guidance, not a universal avatar limit.
-5. Use simple collision proxies for ordinary player contact; reserve detailed collision for gameplay that needs it.
-6. Export with the documented FBX settings.
-7. Import through Studio's 3D Importer and review warnings.
-8. Verify size, orientation, hierarchy, textures, pivots, and collision in Play mode.
-
-## Important limits
-
-A successful FBX write does not prove correct Studio import. The preflight is a diagnostic aid, not an official Roblox validator. Inspect evaluated geometry and the actual Studio result. Plan material splits or texture maps intentionally.
-
-See references/studio-import-checklist.md for Studio-side checks and troubleshooting.
+- Never use a static preset for an animated or specialised avatar asset without checking its separate export specification.
+- Never treat the preflight report as proof that the mesh is watertight or valid.
+- Never silently decimate a mesh just to meet a budget; preserve silhouette and test the result.
+- Never stack unrelated scale workarounds.
+- Never claim Studio acceptance without a real Studio import and relevant Play-mode checks.
+- Preserve the editable Blender source and report any unresolved defects.
