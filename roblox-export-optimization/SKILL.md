@@ -5,7 +5,7 @@ description: Audit and export Blender assets for Roblox Studio, including mesh s
 
 # Roblox Export & Optimisation — V3.1
 
-This is the self-contained Markdown edition. The Blender Python tools are included as code blocks so a Markdown-only skill importer retains them.
+The Blender utilities are embedded in this Markdown skill so the Markdown-only importer retains them.
 
 ## Documented default workflow
 
@@ -16,7 +16,7 @@ For ordinary props, use FBX for broad 3D Importer support. Roblox's current Blen
 - FBX Up: Y Up.
 - Studio Importer: World Forward Front; World Up Top; Scale Unit Stud.
 
-Do not combine the FBX Unit Scale approach with a separate 0.01 scale workaround. Pick one documented pipeline and validate it with a known-size test object. Avatar accessories and character bodies have additional category-specific rules.
+Do not combine FBX Unit Scale with a separate 0.01 scale workaround. Choose one pipeline and validate with a known-size test object. Avatar items and character bodies have additional category-specific rules.
 
 ## Utility A — read-only export preflight
 
@@ -31,7 +31,10 @@ def evaluated_triangle_count(obj, depsgraph):
     evaluated = obj.evaluated_get(depsgraph)
     mesh = evaluated.to_mesh()
     try:
-        return sum(max(0, len(poly.vertices) - 2) for poly in mesh.polygons)
+        return sum(
+            max(0, len(poly.vertices) - 2)
+            for poly in mesh.polygons
+        )
     finally:
         evaluated.to_mesh_clear()
 
@@ -53,34 +56,32 @@ def main():
         issues = []
 
         if triangles > GENERAL_TRIANGLE_GUIDE:
-            issues.append(
-                "Over general 20k guidance; check current asset-category rules."
-            )
+            issues.append("Over general 20k guidance; check category rules.")
         if len(obj.data.uv_layers) == 0:
             issues.append("No UV map.")
         if any(name is None for name in material_names):
             issues.append("At least one empty material slot.")
         if any(abs(value - 1.0) > 1e-4 for value in obj.scale):
-            issues.append("Non-unit object scale; review intended export transforms.")
+            issues.append("Non-unit scale; review export transforms.")
 
         print({
             "object": obj.name,
             "evaluated_triangle_estimate": triangles,
-            "dimensions": tuple(round(value, 4) for value in obj.dimensions),
-            "scale": tuple(round(value, 4) for value in obj.scale),
+            "dimensions": tuple(round(v, 4) for v in obj.dimensions),
+            "scale": tuple(round(v, 4) for v in obj.scale),
             "uv_layer_count": len(obj.data.uv_layers),
             "materials": material_names,
             "issues": issues,
         })
 
-    print("Preflight finished. Review each warning; this is not a Studio import test.")
+    print("Preflight finished. This is not a Studio import test.")
 
 main()
 ~~~
 
 ## Utility B — selected-object static FBX export
 
-Save the .blend file first. Select only intended export objects. Change OUTPUT_NAME if needed. This writes a file to an exports folder beside the .blend file. It is configured for static assets; do not use it as an animation export preset.
+Save the .blend file first. Select only intended export objects. Change OUTPUT_NAME if needed. This writes to an exports folder beside the .blend file. It is configured for static assets, not animation export.
 
 ~~~python
 import bpy
@@ -93,9 +94,8 @@ def main():
     selected = list(bpy.context.selected_objects)
     if not selected:
         raise RuntimeError("Select the intended export objects.")
-
     if not bpy.data.filepath:
-        raise RuntimeError("Save the .blend file before using the relative export folder.")
+        raise RuntimeError("Save the .blend file before exporting.")
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     filepath = os.path.join(OUTPUT_DIR, OUTPUT_NAME)
@@ -124,17 +124,15 @@ main()
 
 1. Save a versioned .blend source.
 2. Select only intended export objects; exclude cameras, lights, reference boards, and staging meshes.
-3. Review evaluated geometry, transforms, names, origins, modifiers, normals, UVs, and material assignments.
-4. Use the appropriate triangle budget for the exact Roblox asset category. The 20,000-triangle figure is general MeshPart guidance, not a universal avatar limit.
-5. Use simple collision proxies for ordinary player contact; only use detailed collision when gameplay requires it.
-6. Export with the documented FBX settings above.
-7. Import through Studio's 3D Importer and review warnings before committing.
-8. Verify size against a known-scale proxy, orientation, hierarchy, textures, pivots, and collision in Play mode.
+3. Review evaluated geometry, transforms, names, origins, modifiers, normals, UVs, and materials.
+4. Apply the current triangle budget for the exact Roblox category. The 20,000 figure is general MeshPart guidance, not a universal avatar limit.
+5. Use simple collision proxies for ordinary player contact; reserve detailed collision for gameplay that needs it.
+6. Export with the documented FBX settings.
+7. Import through Studio's 3D Importer and review warnings.
+8. Verify size, orientation, hierarchy, textures, pivots, and collision in Play mode.
 
 ## Important limits
 
-A successful FBX write does not prove that the asset imports correctly. The preflight estimate is a diagnostic aid, not an official Roblox validator. For complex ngons and modifier stacks, inspect the evaluated mesh and Studio result. One MeshPart should not be treated as a multi-material Blender object; plan splits or texture maps.
-
-## Related Markdown reference
+A successful FBX write does not prove correct Studio import. The preflight is a diagnostic aid, not an official Roblox validator. Inspect evaluated geometry and the actual Studio result. Plan material splits or texture maps intentionally.
 
 See references/studio-import-checklist.md for Studio-side checks and troubleshooting.
